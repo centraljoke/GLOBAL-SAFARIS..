@@ -2021,3 +2021,407 @@ console.log("Hotels available:", hotels.length);
 console.log("Wildlife destinations available:", wildlifeDestinations.length);
 console.log("Airlines available:", airlines.length);
 console.log("Global Safaris AI Chat initialized.");
+
+// ======================================================
+// GLOBAL SAFARIS — SUPABASE DATABASE CONNECTION
+// Saves hotel, wildlife, flight, SGR and contact enquiries.
+// ======================================================
+
+const GS_SUPABASE_URL = "https://gsvsdtzlbzmbasnburuq.supabase.co";
+const GS_SUPABASE_KEY = "sb_publishable_6wEwKpPm8OK89Al5rOr_nA_iZeCUBq";
+
+let gsSupabaseClient = null;
+let gsSupabaseLoading = null;
+
+function loadGlobalSafarisSupabase() {
+  if (gsSupabaseClient) {
+    return Promise.resolve(gsSupabaseClient);
+  }
+
+  if (gsSupabaseLoading) {
+    return gsSupabaseLoading;
+  }
+
+  gsSupabaseLoading = new Promise((resolve, reject) => {
+    const createClient = () => {
+      if (!window.supabase?.createClient) {
+        reject(new Error("Supabase library could not be initialized."));
+        return;
+      }
+
+      gsSupabaseClient = window.supabase.createClient(
+        GS_SUPABASE_URL,
+        GS_SUPABASE_KEY
+      );
+
+      resolve(gsSupabaseClient);
+    };
+
+    if (window.supabase?.createClient) {
+      createClient();
+      return;
+    }
+
+    const existingScript = document.querySelector(
+      'script[data-global-safaris-supabase="true"]'
+    );
+
+    if (existingScript) {
+      existingScript.addEventListener("load", createClient, { once: true });
+      existingScript.addEventListener("error", () => {
+        reject(new Error("Could not load the Supabase library."));
+      }, { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+    script.dataset.globalSafarisSupabase = "true";
+
+    script.onload = createClient;
+    script.onerror = () => {
+      reject(new Error("Could not load the Supabase library."));
+    };
+
+    document.head.appendChild(script);
+  });
+
+  return gsSupabaseLoading;
+}
+
+// Save an enquiry to the booking_enquiries table.
+async function saveGlobalSafarisEnquiry(type, customerData) {
+  const client = await loadGlobalSafarisSupabase();
+
+  const { error } = await client
+    .from("booking_enquiries")
+    .insert({
+      enquiry_type: type,
+      customer_data: customerData,
+      status: "new"
+    });
+
+  if (error) {
+    throw error;
+  }
+
+  return true;
+}
+
+// Convert form fields into a normal JavaScript object.
+function getGlobalSafarisFormData(form) {
+  // Convert international phone numbers to full international format.
+  form.querySelectorAll(".international-phone").forEach(input => {
+    if (!input.value.trim()) return;
+
+    const iti = window.intlTelInputGlobals?.getInstance(input);
+
+    if (iti) {
+      const internationalNumber = iti.getNumber();
+
+      if (internationalNumber) {
+        input.value = internationalNumber;
+      }
+    }
+  });
+
+  return Object.fromEntries(new FormData(form).entries());
+}
+
+// Prevent repeated submissions while an enquiry is being saved.
+function setGlobalSafarisFormLoading(form, loading) {
+  const buttons = form.querySelectorAll(
+    'button[type="submit"], input[type="submit"]'
+  );
+
+  buttons.forEach(button => {
+    if (loading) {
+      button.dataset.originalText =
+        button.tagName === "INPUT"
+          ? button.value
+          : button.textContent;
+
+      button.disabled = true;
+
+      if (button.tagName === "INPUT") {
+        button.value = "Submitting...";
+      } else {
+        button.textContent = "Submitting...";
+      }
+    } else {
+      button.disabled = false;
+
+      if (button.dataset.originalText !== undefined) {
+        if (button.tagName === "INPUT") {
+          button.value = button.dataset.originalText;
+        } else {
+          button.textContent = button.dataset.originalText;
+        }
+
+        delete button.dataset.originalText;
+      }
+    }
+  });
+}
+
+// Escape customer-entered text before displaying it in HTML.
+function escapeGlobalSafarisHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[character]);
+}
+
+// ======================================================
+// SUPABASE FORM HANDLER
+// Capture phase prevents the old demo-only handlers from
+// displaying success before Supabase has saved the enquiry.
+// ======================================================
+
+if (!window.__GLOBAL_SAFARIS_SUPABASE_FORMS__) {
+  window.__GLOBAL_SAFARIS_SUPABASE_FORMS__ = true;
+
+  document.addEventListener("submit", async event => {
+    const form = event.target;
+
+    if (!(form instanceof HTMLFormElement)) return;
+
+    const formTypes = {
+      hotelBookingForm: "hotel",
+      wildlifeBookingForm: "wildlife",
+      flightForm: "flight",
+      sgrPassengerForm: "sgr",
+      contactForm: "contact"
+    };
+
+    const enquiryType = formTypes[form.id];
+
+    // Leave all other forms, including the AI chat, unchanged.
+    if (!enquiryType) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    if (form.dataset.supabaseSubmitting === "true") return;
+
+    form.dataset.supabaseSubmitting = "true";
+    setGlobalSafarisFormLoading(form, true);
+
+    try {
+      let data = getGlobalSafarisFormData(form);
+
+      // --------------------------------------------------
+      // HOTEL ENQUIRY
+      // --------------------------------------------------
+
+      if (enquiryType === "hotel") {
+        if (!selectedHotel) {
+          showToast("Please select a hotel first.");
+          return;
+        }
+
+        data.hotel = selectedHotel.name;
+      }
+
+      // --------------------------------------------------
+      // WILDLIFE ENQUIRY
+      // --------------------------------------------------
+
+      if (enquiryType === "wildlife") {
+        if (!selectedWildlife) {
+          showToast("Please select a wildlife destination first.");
+          return;
+        }
+
+        data.destination = selectedWildlife.name;
+        data.animals = selectedWildlife.animals.join(", ");
+      }
+
+      // --------------------------------------------------
+      // FLIGHT ENQUIRY
+      // --------------------------------------------------
+
+      if (enquiryType === "flight") {
+        const adults = Number(data.adults || 0);
+        const children = Number(data.children || 0);
+        const infants = Number(data.infants || 0);
+
+        if (!selectedAirlineName) {
+          showToast("Please select an airline first.");
+          return;
+        }
+
+        if (
+          data.tripType === "Round trip" &&
+          data.returnDate <= data.departureDate
+        ) {
+          showToast("Return date must be after departure date.");
+          return;
+        }
+
+        if (infants > adults) {
+          showToast(
+            "The number of infants cannot exceed the number of adults."
+          );
+          return;
+        }
+
+        if (adults + children + infants < 1) {
+          showToast("Please select at least one passenger.");
+          return;
+        }
+
+        data.airline = selectedAirlineName;
+        data.aircraft =
+          $("#selectedAircraft")?.value || "To be confirmed";
+        data.estimatedTotal =
+          $("#flightTotal")?.textContent || "To be confirmed";
+      }
+
+      // --------------------------------------------------
+      // SGR ENQUIRY
+      // --------------------------------------------------
+
+      if (enquiryType === "sgr") {
+        if (!selectedSGRJourney) {
+          showToast("Please select your train journey first.");
+          openPage("sgr");
+          return;
+        }
+
+        data = {
+          ...data,
+          ...selectedSGRJourney,
+          adults: Math.max(1, Number($("#sgrAdults")?.value || 1)),
+          children: Math.max(0, Number($("#sgrChildren")?.value || 0)),
+          coach:
+            $('input[name="coachType"]:checked')?.value || "Economy",
+          total:
+            $("#sgrGrandTotal")?.textContent || "To be confirmed"
+        };
+      }
+
+      // --------------------------------------------------
+      // SAVE TO SUPABASE
+      // No success message is shown until the insert succeeds.
+      // --------------------------------------------------
+
+      await saveGlobalSafarisEnquiry(enquiryType, data);
+
+      console.log(
+        `Global Safaris ${enquiryType} enquiry saved successfully.`
+      );
+
+      // --------------------------------------------------
+      // SUCCESS MESSAGES
+      // --------------------------------------------------
+
+      if (enquiryType === "hotel") {
+        showToast(
+          "Your hotel enquiry has been received successfully. We will contact you about availability and booking confirmation."
+        );
+
+        form.reset();
+
+        if ($("#selectedHotelName")) {
+          $("#selectedHotelName").value = selectedHotel.name;
+        }
+      }
+
+      if (enquiryType === "wildlife") {
+        showToast(
+          "Your wildlife safari enquiry has been received successfully. We will contact you with booking details."
+        );
+
+        form.reset();
+
+        if ($("#selectedWildlifeName")) {
+          $("#selectedWildlifeName").value = selectedWildlife.name;
+        }
+      }
+
+      if (enquiryType === "flight") {
+        const success = $("#flightBookingSuccess");
+
+        if (success) {
+          success.innerHTML = `
+            <strong>✓ Successful! Your flight booking request has been received.</strong>
+            <p>
+              Kindly wait. We will contact you to provide more details,
+              including baggage size and allowance, flight availability,
+              final ticket price and other travel information.
+            </p>
+            <p>
+              <strong>Airline:</strong> ${escapeGlobalSafarisHTML(data.airline)}<br>
+              <strong>Aircraft:</strong> ${escapeGlobalSafarisHTML(data.aircraft)}<br>
+              <strong>Passenger:</strong> ${escapeGlobalSafarisHTML(data.fullName)}
+            </p>
+          `;
+
+          success.classList.add("show");
+
+          success.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+          });
+        } else {
+          showToast("Your flight booking enquiry has been received.");
+        }
+
+        form.reset();
+        updateTripType();
+        updateFlightFare();
+      }
+
+      if (enquiryType === "sgr") {
+        const success = $("#sgrSuccessMessage");
+
+        if (success) {
+          success.textContent =
+            "Your SGR booking enquiry has been received successfully. You will be contacted with booking details, payment information and receipts.";
+
+          success.classList.remove("hidden");
+          success.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+          });
+        } else {
+          showToast(
+            "Your SGR booking enquiry has been received successfully."
+          );
+        }
+
+        form.reset();
+        updateSGRFare();
+      }
+
+      if (enquiryType === "contact") {
+        showToast(
+          "Your message has been sent successfully. Global Safaris will contact you."
+        );
+
+        form.reset();
+      }
+
+    } catch (error) {
+      console.error(
+        `Global Safaris ${enquiryType} Supabase error:`,
+        error
+      );
+
+      showToast(
+        "We could not save your enquiry. Please check your internet connection and try again."
+      );
+
+    } finally {
+      setGlobalSafarisFormLoading(form, false);
+      delete form.dataset.supabaseSubmitting;
+    }
+
+  }, true);
+}
+
+console.log("Global Safaris Supabase enquiry connection initialized.");
