@@ -2027,8 +2027,9 @@ console.log("Global Safaris AI Chat initialized.");
 // Saves hotel, wildlife, flight, SGR and contact enquiries.
 // ======================================================
 
-const GS_SUPABASE_URL = "https://gsvsdtzlbzmbasnburuq.supabase.co";
-const GS_SUPABASE_KEY = "sb_publishable_6wEwKpPm8OK89Al5rOr_nA_iZeCUBq";
+const SUPABASE_URL = "https://gsvsdtzlbzmbasnburuq.supabase.co";
+
+const SUPABASE_ANON_KEY = "sb_publishable_6wEwKpPm8OK89Al5rOr_nA_iZeCUBqC";
 
 let gsSupabaseClient = null;
 let gsSupabaseLoading = null;
