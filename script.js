@@ -2051,8 +2051,8 @@ function loadGlobalSafarisSupabase() {
       }
 
       gsSupabaseClient = window.supabase.createClient(
-        GS_SUPABASE_URL,
-        GS_SUPABASE_KEY
+        SUPABASE_URL
+        SUPABASE_ANON_KEY
       );
 
       resolve(gsSupabaseClient);
