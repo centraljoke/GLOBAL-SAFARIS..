@@ -2308,16 +2308,7 @@ let whatsappWindow = null;
         data.estimatedTotal =
           $("#flightTotal")?.textContent || "To be confirmed";
       }
-whatsappWindow = window.open("about:blank", "_blank");
-      // --------------------------------------------------
-      // SGR ENQUIRY
-      // --------------------------------------------------
-const whatsappURL = buildGlobalSafarisWhatsAppURL(enquiryType, data);
 
-if (whatsappWindow) {
-  whatsappWindow.location.href = whatsappURL;
-} else {
-  window.location.href = whatsappURL;
 }
       if (enquiryType === "sgr") {
         if (!selectedSGRJourney) {
@@ -2342,7 +2333,7 @@ if (whatsappWindow) {
       // SAVE TO SUPABASE
       // No success message is shown until the insert succeeds.
       // --------------------------------------------------
-
+whatsappWindow = window.open("about:blank", "_blank");
       await saveGlobalSafarisEnquiry(enquiryType, data);
 
       console.log(
