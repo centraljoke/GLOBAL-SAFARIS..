@@ -2211,7 +2211,7 @@ function buildGlobalSafarisWhatsAppURL(type, data) {
 
 if (!window.__GLOBAL_SAFARIS_SUPABASE_FORMS__) {
   window.__GLOBAL_SAFARIS_SUPABASE_FORMS__ = true;
-
+let whatsappWindow = null;
   document.addEventListener("submit", async event => {
     const form = event.target;
 
