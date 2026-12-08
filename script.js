@@ -2335,7 +2335,13 @@ let whatsappWindow = null;
       // --------------------------------------------------
 whatsappWindow = window.open("about:blank", "_blank");
       await saveGlobalSafarisEnquiry(enquiryType, data);
+const whatsappURL = buildGlobalSafarisWhatsAppURL(enquiryType, data);
 
+if (whatsappWindow) {
+  whatsappWindow.location.href = whatsappURL;
+} else {
+  window.location.href = whatsappURL;
+}
       console.log(
         `Global Safaris ${enquiryType} enquiry saved successfully.`
       );
