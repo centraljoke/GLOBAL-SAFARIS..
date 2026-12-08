@@ -2309,7 +2309,7 @@ let whatsappWindow = null;
           $("#flightTotal")?.textContent || "To be confirmed";
       }
 
-}
+
       if (enquiryType === "sgr") {
         if (!selectedSGRJourney) {
           showToast("Please select your train journey first.");
