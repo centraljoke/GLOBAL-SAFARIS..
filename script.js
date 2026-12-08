@@ -2308,7 +2308,7 @@ let whatsappWindow = null;
         data.estimatedTotal =
           $("#flightTotal")?.textContent || "To be confirmed";
       }
-
+whatsappWindow = window.open("about:blank", "_blank");
       // --------------------------------------------------
       // SGR ENQUIRY
       // --------------------------------------------------
