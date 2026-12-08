@@ -2312,7 +2312,13 @@ whatsappWindow = window.open("about:blank", "_blank");
       // --------------------------------------------------
       // SGR ENQUIRY
       // --------------------------------------------------
+const whatsappURL = buildGlobalSafarisWhatsAppURL(enquiryType, data);
 
+if (whatsappWindow) {
+  whatsappWindow.location.href = whatsappURL;
+} else {
+  window.location.href = whatsappURL;
+}
       if (enquiryType === "sgr") {
         if (!selectedSGRJourney) {
           showToast("Please select your train journey first.");
