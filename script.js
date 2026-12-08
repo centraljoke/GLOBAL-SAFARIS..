@@ -2408,6 +2408,9 @@ if (whatsappWindow) {
         form.reset();
         updateTripType();
         updateFlightFare();
+        if (whatsappWindow && !whatsappWindow.closed) {
+  whatsappWindow.close();
+}
       }
 
       if (enquiryType === "sgr") {
