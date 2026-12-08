@@ -2175,7 +2175,34 @@ function escapeGlobalSafarisHTML(value) {
     "'": "&#039;"
   })[character]);
 }
+// ======================================================
+// GLOBAL SAFARIS — WHATSAPP BUSINESS CONNECTION
+// ======================================================
 
+const GLOBAL_SAFARIS_WHATSAPP_NUMBER = "254181580414";
+
+function buildGlobalSafarisWhatsAppURL(type, data) {
+  const enquiryNames = {
+    hotel: "Hotel Booking",
+    wildlife: "Wildlife Safari",
+    flight: "Flight Booking",
+    sgr: "SGR Booking",
+    contact: "Customer Enquiry"
+  };
+
+  const details = Object.entries(data)
+    .filter(([key, value]) => value !== "" && value != null)
+    .map(([key, value]) => `${key}: ${value}`)
+    .join("\n");
+
+  const message =
+    `Hello Global Safaris!\n\n` +
+    `I have a ${enquiryNames[type]} request.\n\n` +
+    `${details}\n\n` +
+    `Please assist me with this enquiry.`;
+
+  return `https://wa.me/${GLOBAL_SAFARIS_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}
 // ======================================================
 // SUPABASE FORM HANDLER
 // Capture phase prevents the old demo-only handlers from
